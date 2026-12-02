@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reimlexikon</title>
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2a2420;--mut:#7a6f64;--acc:#9c3d2e;--line:#e2d8c6;--c1:#e7dcc3;--c2:#f3d9cc;--c3:#dfe3d2}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1917;--card:#252120;--ink:#ece4d8;--mut:#a39a8d;--acc:#e08a73;--line:#3a3430;--c1:#3a3329;--c2:#4a312a;--c3:#2f3529}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1{font:700 2.1rem Georgia,"Times New Roman",serif;margin:0}
+.sub{color:var(--mut);margin:2px 0 20px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px}
+nav button{background:none;border:0;padding:10px 16px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=text],select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input[type=text]{flex:1;min-width:180px;font-size:1.1rem}
+label{color:var(--mut);font-size:.9rem;display:flex;gap:6px;align-items:center}
+.btn,#more{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
+#more{margin-top:14px;background:var(--line);color:var(--ink)}
+.lautung{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0 18px;font-family:ui-monospace,Menlo,monospace;font-size:.95rem}
+.lautung b{color:var(--acc)}
+h3{font:600 1.15rem Georgia,serif;margin:22px 0 2px}
+h3 small{color:var(--mut);font:400 .85rem system-ui}
+h3.end{font-size:1.05rem;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:2px}
+.d{margin:0 0 8px;color:var(--mut);font-size:.88rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font:inherit;font-size:.95rem;border:0;border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink);background:var(--c1)}
+.chip.c2{background:var(--c2)}.chip.c3{background:var(--c3)}
+.chip:hover{outline:2px solid var(--acc)}
+details{margin:6px 0}summary{cursor:pointer;color:var(--mut);font-size:.9rem}
+.ends{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.ends .chip{font-family:ui-monospace,Menlo,monospace}
+.dict{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.dhead{display:flex;justify-content:space-between;gap:8px;padding:8px 14px;background:var(--c1);font:600 .95rem Georgia,serif;border-bottom:1px solid var(--line)}
+.dhead #hm{color:var(--mut);font:400 .8rem system-ui}
+#vp{height:62vh;min-height:320px;overflow-y:auto;position:relative}
+#spacer{position:relative}
+#rows{position:absolute;left:0;right:0;top:0}
+.row{height:34px;line-height:34px;padding:0 14px;display:flex;justify-content:space-between;gap:12px;white-space:nowrap;overflow:hidden;cursor:pointer;border-bottom:1px solid var(--line)}
+.row:hover{background:var(--c2)}
+.row b{color:var(--acc)}
+.rp{color:var(--mut);font:.8rem/34px ui-monospace,Menlo,monospace}
+@media(max-width:520px){.rp{display:none}}
+#st{color:var(--mut);font-size:.82rem;margin-top:30px}
+.msg{color:var(--mut);padding:18px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Reimlexikon</h1>
+<p class="sub">Wörter nach ihrer Endung sortiert – und Reime nach dem Klang, nicht nach der Schreibweise.</p>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="rhyme">Reimsuche</button>
+  <button role="tab" aria-selected="false" data-tab="ends">Endungs-Wörterbuch</button>
+  <button role="tab" aria-selected="false" data-tab="scroll">Blättern</button>
+</nav>
+
+<section id="rhyme">
+  <div class="bar">
+    <input type="text" id="q" placeholder="Wort eingeben, z. B. Herz, Liebe, Zeit …" autocomplete="off" aria-label="Wort">
+    <button class="btn" id="go">Reime finden</button>
+  </div>
+  <div class="bar">
+    <label>Reimteil
+      <select id="depth">
+        <option value="auto">ab betonter Silbe (empfohlen)</option>
+        <option value="last">nur letzte Silbe</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="unrein" checked> unreine Reime</label>
+    <label><input type="checkbox" id="asso"> Assonanzen (nur Vokale)</label>
+  </div>
+  <div id="out"><p class="msg">Tipp: Auch Wörter, die nicht im Wörterbuch stehen, funktionieren – die Aussprache wird per Regeln berechnet.</p></div>
+</section>
+
+<section id="ends" hidden>
+  <div class="bar">
+    <input type="text" id="sfx" placeholder="Endet auf … (z. B. ung, acht, ein)" autocomplete="off" aria-label="Endung">
+  </div>
+  <div class="ends" id="quick"></div>
+  <div id="list"></div>
+</section>
+
+<section id="scroll" hidden>
+  <div class="bar">
+    <label>Sortierung
+      <select id="sortmode">
+        <option value="end">nach Endung (rückwärts)</option>
+        <option value="abc">A–Z (wie im Duden)</option>
+      </select>
+    </label>
+    <input type="text" id="jump" placeholder="Springe zu … (z. B. ung oder Haus)" autocomplete="off" aria-label="Springe zu">
+  </div>
+  <div class="ends" id="az"></div>
+  <div class="dict">
+    <div class="dhead"><span id="hl"></span><span id="hm"></span><span id="hr"></span></div>
+    <div id="vp" tabindex="0"><div id="spacer"><div id="rows"></div></div></div>
+  </div>
+</section>
+
+<p id="st">Wörterbuch wird aufgebaut …</p>
+</main>
+
+<script>
+/* ===== Wortliste (Beispiel – für mehr Wörter einfach woerter.txt daneben legen) ===== */
+const WORDS=`Herz Schmerz Scherz März Kerze Kerl Lerche Liebe Triebe Diebe Hiebe Ziege Wiege Biene Küche Nacht Macht Pracht Wacht lacht sacht acht Schlacht Fracht dacht Zeit weit breit Streit Kleid Neid Leid bereit Ewigkeit Freiheit Einheit Wahrheit Weisheit Dankbarkeit Möglichkeit Wirklichkeit Traurigkeit Heiterkeit Licht Gesicht Sicht Pflicht nicht dicht Gedicht Gewicht Bericht Verzicht Haus Maus raus aus Laus Graus Applaus Tag Schlag mag lag sag Vertrag Hand Land Sand Wand Band Rand Stand Verstand Verband Brand Stern gern fern Kern lern Laterne Ferne Sterne Kerne Gärten Nase Vase Hase Blase Phase Rose Hose Dose Pose Lose Mimose Sonne Wonne Tonne Nonne Kolonne Madonna Wasser Messer besser blasser nasser Meer mehr leer schwer Bär Verkehr Gewehr her sehr Stein Wein klein sein mein fein rein allein Schein Bein dein Verein Baum Raum Traum Schaum Saum kaum Feuer teuer Abenteuer Ungeheuer Steuer Gemäuer geheuer Freude Leute heute Beute Häute Bräute Meute Gebäude Regen Segen wegen bewegen legen fegen pflegen Degen Wind Kind blind sind Rind Geschwind Spind Hind Feld Welt Geld Held Zelt bestellt hält fällt Gewalt Wald kalt alt halt bald Gestalt Gehalt Meister Geister Hoffnung Wohnung Zeitung Leitung Meinung Übung Rettung Bildung Ladung Ordnung Stimmung Bewegung Erinnerung Verbindung Dämmerung Sehnsucht Sucht Flucht Frucht Wucht Zucht Bucht Schlucht Versuch Himmel Schimmel Gewimmel Kümmel Vogel Pegel Regel Siegel Spiegel Flügel Hügel Zügel Kugel Kegel Segel Sommer Kummer Hammer Jammer Klammer Winter Splitter Gewitter Ritter bitter Gitter Fenster Gespenster Geflüster finster Minister Schnee See Fee Klee Tee Idee Armee Allee Kaffee Zeh Reh weh Auge Lauge Rauch Bauch Hauch Schlauch Strauch Brauch Gebrauch Lied Blut Mut gut Hut Wut tut Glut Flut Brut Leben geben heben Streben weben schweben beben Reben Nebel Fuß Gruß Kuss Fluss Schluss Genuss Verdruss Beschluss Entschluss Bus Schiff Riff Griff Pfiff Kniff Begriff Brot Not Tod rot Boot Gebot Verbot Tanz Glanz Kranz Pflanze Distanz Toleranz Küste Büste Wüste Wunder Plunder unter runter bunter munter Mutter Butter Futter Kutter Bruder Ruder Luder Schwester Fester Nester gestern Vater Kater Theater Krater Berater Verräter Täter Nacht Tür Bier Tier Papier Revier Gier Stier Hirsch Mensch Wunsch Dach Bach Fach Krach schwach Sache Rache Sprache Lache Drache Nebel Rätsel Mädchen Käfig König wenig Honig Schweigen Zeigen Neigen Steigen Geigen Eigen`;
+
+/* ===== Aussprache-Regeln (Deutsch → grobe Lautschrift) ===== */
+const VC='aeiouöüAEIOUÖÜI123əɐɪ', NUC=/[aeiouöüAEIOUÖÜI123əɐɪ]/;
+const AC={é:'e',è:'e',ê:'e',ë:'e',á:'a',à:'a',â:'a',å:'a',ã:'a',ó:'o',ò:'o',ô:'o',õ:'o',ú:'u',ù:'u',û:'u',í:'i',ì:'i',î:'i',ï:'i',ç:'s',ñ:'n',š:'sch',ş:'sch',ž:'sch',č:'tsch',ć:'ts',ł:'l',ø:'ö',æ:'ä',œ:'ö',ý:'i',ÿ:'i'};
+const LEN=new RegExp('([aeiouöü])(?=[^'+VC+'·ʃŋʧ]([' +VC+ ']|$))','g'), SV=new RegExp('s(?=['+VC+'])','g');
+const WEAK=/(ung|heit|keit|lich|ig|isch|schaft|nis|sal|tum|bar|sam|los|ling)(e|en|er|es|em|n|s)?$/;
+function phon(w){
+  w=w.toLowerCase().replace(/é$/,'ee').replace(/[^a-zäöüß]/g,c=>AC[c]||'').replace(/ß/g,'ſ').replace(/dt/g,'t').replace(/th/g,'t');
+  w=w.replace(/tsch/g,'ʧ').replace(/sch/g,'ʃ').replace(/chs/g,'ks')
+     .replace(/(?<=[eiäöüylnr]|eu|äu)ch/g,'ç').replace(/ch/g,'χ');
+  w=w.replace(/([aeioöäü])(?=[çχ]$)/g,'$1·');                       // kurz vor -ch am Wortende (Dach, ich)
+  w=w.replace(/ieh?/g,'I').replace(/ei|ai|ey|ay/g,'1').replace(/eu|äu/g,'2').replace(/au/g,'3')
+     .replace(/([123I])h(?=e)/g,'$1').replace(/aa/g,'A').replace(/ee/g,'E').replace(/oo/g,'O')
+     .replace(/([aeiouäöü])h/g,(m,v)=>v.toUpperCase());
+  w=w.replace(/ig$/,'ɪç').replace(/ck/g,'k·').replace(/tz/g,'ʦ·').replace(/z/g,'ʦ').replace(/ph/g,'f')
+     .replace(/qu/g,'kv').replace(/ng/g,'ŋ').replace(/nk/g,'ŋk').replace(/x/g,'ks').replace(/v/g,'f')
+     .replace(/w/g,'v').replace(/y/g,'ü').replace(/c/g,'k').replace(/^sp/,'ʃp').replace(/^st/,'ʃt')
+     .replace(/ä/g,'e').replace(/Ä/g,'E');
+  w=w.replace(/([bdfgklmnprstʦ])\1/g,'$1·');                         // Doppelkonsonant = kurzer Vokal davor
+  if((w.match(/[aeiouöüAEIOUÖÜI123]/g)||[]).length>=2){
+    w=w.replace(/er(?=n?$)/,'ɐ').replace(/e(?=(?:l|m|n|s|t|st|ln)?$)/,'ə');
+  }
+  w=w.replace(LEN,(m,v)=>v.toUpperCase());
+  if((w.match(/[aeiouöüAEIOUÖÜI123əɐɪ]/g)||[]).length===1) w=w.replace(/([aeiouöü])$/,(m,v)=>v.toUpperCase());
+  w=w.replace(SV,'z').replace(/ſ/g,'s');
+  w=w.replace(/([bdg])(?=$|[tsʃʦ])/g,c=>({b:'p',d:'t',g:'k'}[c]));      // Auslautverhärtung
+  return w.replace(/·/g,'');
+}
+const UN={ü:'i',ö:'e','2':'1',b:'p',d:'t',g:'k',z:'s',v:'f',χ:'ç',m:'n',ŋ:'n',ɐ:'ə',ɪ:'i',ʧ:'ʃ'};
+const norm=p=>p.toLowerCase().replace(/./g,c=>UN[c]||c);
+const vow=n=>n.replace(/[^aeiou1-3ə]/g,'');
+const fmt=s=>s.replace(/[AEIOUÖÜI]/g,c=>c.toLowerCase()+'ː').replace(/1/g,'ai').replace(/2/g,'oi').replace(/3/g,'au').replace(/ʦ/g,'ts').replace(/ʧ/g,'tʃ').replace(/ɪ/g,'i');
+
+function mk(w,sp){
+  const p=phon(sp||w), idx=[];
+  for(let i=0;i<p.length;i++) if(NUC.test(p[i])) idx.push(i);
+  let k=idx.length-1; const lo=w.toLowerCase();
+  while(k>0&&/[əɐ]/.test(p[idx[k]])) k--;
+  if(k>0&&WEAK.test(lo)) k--;
+  return {w,p,np:norm(p),ia:idx[Math.max(k,0)]??0,il:idx[idx.length-1]??0,r:[...lo].reverse().join('')};
+}
+
+/* ===== Datenbank ===== */
+const $=s=>document.querySelector(s), col=new Intl.Collator('de').compare;
+const DB=[], seen=new Set();
+function add(line){
+  line=line.trim(); if(!line||line[0]==='#') return;
+  const [w,sp]=line.split('=').map(s=>s.trim());           // Format: Wort  oder  Wort=Ausspracheschreibweise
+  if(!w||seen.has(w)) return; seen.add(w); DB.push(mk(w,sp));
+}
+function finish(){
+  DB.sort((a,b)=>col(a.r,b.r)); ALPHA=null;
+  $('#st').textContent=DB.length.toLocaleString('de')+' Wörter im Wörterbuch · Reimregeln sind Näherungen – Ausnahmen lassen sich in woerter.txt per „Wort=Ausspracheschreibweise“ korrigieren.';
+}
+function load(lines,done){
+  let i=0;
+  (function step(){
+    const end=Math.min(i+12000,lines.length);
+    for(;i<end;i++) add(lines[i]);
+    if(i<lines.length){ $('#st').textContent='Wörterbuch wird aufgebaut … '+Math.round(i/lines.length*100)+' %'; setTimeout(step); }
+    else { finish(); done&&done(); }
+  })();
+}
+load(WORDS.split(/\s+/));
+fetch('woerter.txt').then(r=>r.ok?r.text():Promise.reject()).then(t=>load(t.split(/\r?\n/),refresh))
+  .catch(()=>{$('#st').textContent+=' (woerter.txt nicht gefunden – nur die Beispielwörter sind geladen.)';});
+
+/* ===== Rendering ===== */
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chips=(a,c)=>a.map(x=>`<button class="chip ${c}" data-w="${esc(x.w)}">${esc(x.w)}</button>`).join('');
+const GR=[];
+function group(title,desc,arr,c){
+  if(!arr.length) return '';
+  const lim=150, more=arr.slice(lim,lim+3000), id=GR.push({a:more,c})-1;
+  return `<h3>${title} <small>${arr.length}</small></h3><p class="d">${desc}</p><div class="chips">${chips(arr.slice(0,lim),c)}</div>`+
+    (arr.length>lim?`<details data-g="${id}"><summary>… ${arr.length-lim} weitere${arr.length>lim+3000?' (die ersten 3.000 davon)':''}</summary><div class="chips"></div></details>`:'');
+}
+document.addEventListener('toggle',e=>{
+  const d=e.target;
+  if(d.dataset&&d.dataset.g!==undefined&&d.open){const box=d.querySelector('.chips'); if(!box.innerHTML){const g=GR[+d.dataset.g]; box.innerHTML=chips(g.a,g.c);}}
+},true);
+
+function search(){
+  GR.length=0;
+  const q=$('#q').value.trim().split(/\s+/)[0];
+  if(!q){$('#out').innerHTML='';return;}
+  const last=$('#depth').value==='last', e=mk(q), s=last?e.il:e.ia;
+  const kx=e.p.slice(s), kn=e.np.slice(s), kv=vow(kn);
+  const a=[],b=[],c=[], lo=q.toLowerCase(), wantU=$('#unrein').checked, wantA=$('#asso').checked;
+  for(const x of DB){
+    if(x.w.toLowerCase()===lo) continue;
+    const st=last?x.il:x.ia, xs=x.p.slice(st);
+    if(xs===kx) a.push(x);
+    else if(wantU||wantA){
+      const xn=x.np.slice(st);
+      if(wantU&&xn===kn) b.push(x);
+      else if(wantA&&vow(xn)===kv) c.push(x);
+    }
+  }
+  const head=`<div class="lautung">/${esc(fmt(e.p.slice(0,s)))}<b>${esc(fmt(kx))}</b>/ &nbsp;·&nbsp; Reimteil fett</div>`;
+  const body=group('Reine Reime','Gleicher Klang ab der betonten Silbe (Auslautverhärtung & Vokallänge berücksichtigt)',a,'')+
+    group('Unreine Reime','Ähnlich, aber z. B. Länge, ü/i, ö/e, eu/ei oder b/p, d/t, g/k, m/n/ng weichen ab',b,'c2')+
+    group('Assonanzen','Nur die Vokale stimmen überein',c,'c3');
+  $('#out').innerHTML=head+(body||'<p class="msg">Keine Treffer – probier „unreine Reime“ / „Assonanzen“ oder erweitere die Wortliste.</p>');
+}
+
+let bl=400;
+function browse(more){
+  bl=more?bl+600:400;
+  const s=$('#sfx').value.trim().toLowerCase().replace(/^-/,'');
+  const L=s?DB.filter(x=>x.w.toLowerCase().endsWith(s)):DB, n=Math.max(2,s.length+1);
+  let h='',cur='';
+  L.slice(0,bl).forEach(x=>{
+    const g=x.w.toLowerCase().slice(-n);
+    if(g!==cur){ if(cur) h+='</div>'; h+=`<h3 class="end">-${esc(g)}</h3><div class="chips">`; cur=g; }
+    h+=`<button class="chip" data-w="${esc(x.w)}">${esc(x.w)}</button>`;
+  });
+  if(cur) h+='</div>';
+  if(L.length>bl) h+=`<button id="more">… ${L.length-bl} weitere anzeigen</button>`;
+  $('#list').innerHTML=h||'<p class="msg">Nichts gefunden.</p>';
+}
+const refresh=()=>{search();browse();setOrder();};
+
+/* ===== Blättern (virtuelles Scrollen wie im Wörterbuch) ===== */
+const RH=34; let ORD=[], ALPHA=null, sm='end';
+const keyOf=x=>sm==='end'?x.r:x.w;
+function setOrder(){
+  sm=$('#sortmode').value;
+  if(sm==='end') ORD=DB; else { ALPHA=ALPHA||DB.slice().sort((a,b)=>col(a.w,b.w)); ORD=ALPHA; }
+  $('#spacer').style.height=ORD.length*RH+'px'; $('#vp').scrollTop=0; draw();
+}
+function draw(){
+  const vp=$('#vp'), top=vp.scrollTop, N=ORD.length;
+  if(!N){ $('#rows').innerHTML=''; return; }
+  const s=Math.max(0,Math.floor(top/RH)-6), e=Math.min(N,s+Math.ceil(vp.clientHeight/RH)+14);
+  let h='';
+  for(let i=s;i<e;i++){
+    const x=ORD[i], w=x.w, k=w.length>3?3:0;
+    const label=sm==='end'?esc(w.slice(0,w.length-k))+'<b>'+esc(w.slice(w.length-k))+'</b>':'<b>'+esc(w.slice(0,k))+'</b>'+esc(w.slice(k));
+    h+=`<div class="row" data-w="${esc(w)}"><span>${label}</span><span class="rp">/${esc(fmt(x.p))}/</span></div>`;
+  }
+  $('#rows').style.transform=`translateY(${s*RH}px)`; $('#rows').innerHTML=h;
+  const a=Math.min(N-1,Math.floor(top/RH)), b=Math.min(N-1,Math.floor((top+vp.clientHeight)/RH));
+  const lab=x=>sm==='end'?'-'+x.w.toLowerCase().slice(-4):x.w.slice(0,4)+'…';
+  $('#hl').textContent=lab(ORD[a]); $('#hr').textContent=lab(ORD[b]); $('#hm').textContent=(a+1).toLocaleString('de')+' / '+N.toLocaleString('de');
+}
+function lb(key){let lo=0,hi=ORD.length;while(lo<hi){const m=(lo+hi)>>1;if(col(keyOf(ORD[m]),key)<0)lo=m+1;else hi=m;}return lo;}
+function jumpTo(raw){
+  const t=raw.trim().toLowerCase().replace(/^-/,''); if(!t||!ORD.length) return;
+  $('#vp').scrollTop=Math.min(lb(sm==='end'?[...t].reverse().join(''):t),ORD.length-1)*RH;
+}
+let raf=0;
+$('#vp').addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);});
+addEventListener('resize',draw);
+$('#sortmode').addEventListener('change',setOrder);
+$('#jump').addEventListener('input',e=>jumpTo(e.target.value));
+$('#az').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button class="chip" data-l="${l}">${l}</button>`).join('');
+
+/* ===== Events ===== */
+$('#quick').innerHTML=['ung','heit','keit','ion','er','en','ie','icht','acht','ein','eit','ig'].map(e=>`<button class="chip" data-s="${e}">-${e}</button>`).join('');
+$('#go').onclick=search;
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+['depth','unrein','asso'].forEach(i=>$('#'+i).addEventListener('change',search));
+$('#sfx').addEventListener('input',()=>browse());
+function tab(t){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  $('#rhyme').hidden=t!=='rhyme'; $('#ends').hidden=t!=='ends'; $('#scroll').hidden=t!=='scroll';
+  if(t==='scroll') draw();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]'); if(t) return tab(t.dataset.tab);
+  const w=e.target.closest('[data-w]'); if(w){tab('rhyme');$('#q').value=w.dataset.w;search();scrollTo({top:0,behavior:'smooth'});return;}
+  const l=e.target.closest('[data-l]'); if(l){jumpTo(l.dataset.l);return;}
+  const s=e.target.closest('[data-s]'); if(s){$('#sfx').value=s.dataset.s;browse();return;}
+  if(e.target.id==='more') browse(true);
+});
+browse(); setOrder();
+</script>
+</body>
+</html>
